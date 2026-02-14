@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Todo Manager</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Todo Manager</h1>
+
+        <form id="todoForm" class="todo-form">
+            <input type="text" id="title" placeholder="Title" required>
+            <input type="text" id="description" placeholder="Description">
+            <button type="submit">Add</button>
+        </form>
+
+        <ul id="todoList" class="todo-list"></ul>
+    </div>
+
+    <script>
+        async function fetchTodos() {
+            const response = await fetch("/todos");
+            const todos = await response.json();
+
+            const list = document.getElementById("todoList");
+            list.innerHTML = "";
+
+            todos.forEach(todo => {
+                const li = document.createElement("li");
+                li.className = "todo-item";
+
+                li.innerHTML = `
+            <span class="${todo.completed ? 'completed' : ''}">
+                ${todo.title} - ${todo.description}
+            </span>
+
+            <div class="actions">
+                <button onclick="toggleComplete(${todo.id})">✔</button>
+                <button onclick="deleteTodo(${todo.id})">✖</button>
+            </div>
+        `;
+
+                list.appendChild(li);
+            });
+        }
+
+        async function addTodo(event) {
+            event.preventDefault();
+
+            const title = document.getElementById("title").value;
+            const description = document.getElementById("description").value;
+
+            await fetch("/todos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    title,
+                    description,
+                    completed: false
+                })
+            });
+
+            document.getElementById("title").value = "";
+            document.getElementById("description").value = "";
+
+            fetchTodos();
+        }
+
+        async function deleteTodo(id) {
+            await fetch(`/todos/${id}`, { method: "DELETE" });
+            fetchTodos();
+        }
+
+        async function toggleComplete(id) {
+            const response = await fetch(`/todos/${id}`);
+            const todo = await response.json();
+
+            await fetch(`/todos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    title: todo.title,
+                    description: todo.description,
+                    completed: !todo.completed
+                })
+            });
+
+            fetchTodos();
+        }
+
+        document.getElementById("todoForm").addEventListener("submit", addTodo);
+
+        fetchTodos();
+    </script>
+</body>
+
+</html>
